@@ -1,4 +1,4 @@
-### How to monitor the healthiness of the GSRN - The AWS way (?)
+# How to monitor the healthiness of the GSRN - The AWS way (?)
 
 Objective: Continuously use ```gs-netcat``` to test all GSRN servers (within and outside of AWS). On failure notify the admin. This is a fully functional test. For non-functional tests and for general system metrics (like CPU and Memory usage) use [NetData](https://www.netdata.cloud/) instead.
 
@@ -8,3 +8,69 @@ The functional test ```heartbeat.sh``` is embedded within a docker image.
 * Use AWS Fargate to run the container image
 * Use AWS EventBridge to send notification if container image goes bad
 * Use AWS Cloudewatch to send notification if GSRN goes bad
+
+
+## Create an ECR policy
+
+Select ```IAM``` -> ```Policies```
+1. Select ```Create Policy```.
+1. Under Service select ```Elastic Container Registry```.
+1. Select ```All Elastic Container Registry actions (ecr:*)```
+1. Under ```Resources``` select ```Specific``` and ```Add ARN``` and for ```Repository name``` select ```Any```.
+1. Click ```Next: Tags``` and ```Next: Review```.
+1. Under ```Name``` specify ```ECR_FullAccess``` (or any other name you like).
+1. Click ```Create policy```.
+
+## Create an IAM User and assign policies
+
+Create a new user under ```IAM``` -> ```Users```
+
+1. Select ```Add users``` and name the new user ```fargate_user```.
+1. Select ```Programmatic access`` and ```AWS Management Console Access```.
+1. De-select ```User must create a new password at next sign-in```.
+1. Click ```Next: Permissions```.
+
+### Attach the policy
+
+1. Select ```Attach existing policies directly``` and select ```AmazonECS_FullAccess``` and ```AmazonEC2ContainerRegistryPowerUser```.ECR_FullAccess```.
+1. Click ```Next: Tags``` and then ```Next: Review``` and then ```Create user```.
+1. Note down the ```Account ID```, ```Access key ID```, ```Secret access key``` and ```Password```.
+
+## Deploying a Docker Container to ECS
+Create the Docker image
+
+```
+docker build -t gsrn_hb .
+```
+
+Create an ECR registry
+
+First login to the AWS console with the ```fargate_user``` credentials that we created earlier. Select ```Elastic Container Registry```.
+
+1. Select ```Create repository``` and fill in the name of the repository as ```heartbeat``` and leave everything else default.
+1. Note down the ```URI``.
+1. On your computer TAG the docker image with the ```URI```.
+
+```
+docker tag gsrn_hb [your URI here]
+```
+
+and log in to AWS using the credentials from ```fargate_user```:
+```
+aws configure
+```
+
+and log in to docker
+```
+aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin [fargate_user account number].dkr.ecr.us-east-2.amazonaws.com
+```
+
+and push ```gsrn_hb``` image
+```
+docker push [fargate_user account number].dkr.ecr.us-east-1.amazonaws.com/heartbeat
+```
+
+
+
+
+
