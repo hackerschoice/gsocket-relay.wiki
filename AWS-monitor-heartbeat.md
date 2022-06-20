@@ -163,7 +163,13 @@ Click ```Next```.
 
 ## Notification if OK stops
 
+The heartbeat docker instance submits 1 log entry every 60 seconds. Send a notification if this ever stops.
 
+Go to ```Cloudwatch``` -> ```All Alarms`` -> ```Create alarm```.
+
+1. Click on ```Select metric```.
+1. Click on ```Logs``` -> ```Log Group Metrics``` and select ```/ecs/GSRN-Heartbeat IncomingLogEvents```
+1. Click ```Select metric``` at the bottom right.
 
 TODO:
 * How to allow task to have NAT access to Internet without assigning a public IP?
