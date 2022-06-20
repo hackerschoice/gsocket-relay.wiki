@@ -4,8 +4,8 @@ Objective: Continuously use ```gs-netcat``` to test all GSRN servers (within and
 
 The functional test ```heartbeat.sh``` is embedded within a docker image.
 
-* Use AWS Elastic Container Registry (ECR) to store the container image
-* Use AWS Fargate to run the container image
+* Use AWS Elastic Container Registry (ECR) to store the docker image
+* Use AWS Fargate to run the docker image
 * Use AWS Cloudewatch to send notification if GSRN goes bad
 
 We use AWS region *us-east-2*.
@@ -37,38 +37,38 @@ Create a new user under ```IAM``` -> ```Users```
 1. Note down the ```Account ID```, ```Access key ID```, ```Secret access key``` and ```Password```.
 
 ## Deploying a Docker Container to ECS
-Create the Docker image
 
-```
-docker build -t gsrn_hb .
-```
 
 ### Create an ECR registry
 
 Select ```Elastic Container Registry```.
 
-1. Select ```Create repository``` and fill in the name of the repository as ```heartbeat``` and leave everything else default.
-1. Note down the ```URI```.
+1. Select ```Create repository``` and fill in the name of the repository as ```gsrn_heartbeat``` and leave everything else default.
+1. Note down the ```URI``` (e.g. [account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat).
 
 ### Upload the docker image into the ECR registry
 
-TAG the docker image with the ```URI```.
-
-```
-docker tag gsrn_hb [your URI here]
-```
-
-and log in to AWS using the credentials from ```fargate_user```:
+Sign in to AWS using the credentials of ```fargate_user```:
 ```
 aws configure
 ```
 
-Retrieve a AWS login password and upload the docker image to the ECR Registry:
+Retrieve the AWS login password and ready docker to sign in to the ECR Registry:
 ```
 aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin [account ID].dkr.ecr.us-east-2.amazonaws.com
 ```
 
-and push ```gsrn_hb``` image
+Create the Docker image
+```
+docker build -t gsrn_hb .
+```
+
+TAG the docker image with the ```URI```.
+```
+docker tag gsrn_hb [account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
+```
+
+Push the tagged image
 ```
 docker push [account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
 ```
