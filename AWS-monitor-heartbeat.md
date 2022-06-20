@@ -6,7 +6,6 @@ The functional test ```heartbeat.sh``` is embedded within a docker image.
 
 * Use AWS Elastic Container Registry (ECR) to store the container image
 * Use AWS Fargate to run the container image
-* Use AWS EventBridge to send notification if container image goes bad
 * Use AWS Cloudewatch to send notification if GSRN goes bad
 
 We use AWS region *us-east-2*.
@@ -107,8 +106,13 @@ Select the ```GSRNHeartbeat:1``` task and under Action select ```Run Task```.
 
 ## Get Notifications
 
+The steps are:
+1. Create a _Topic_ under _AWS Simple Notification Service (SNS) and add an email address to it.
+1. Create a filter that matches a string from the log file and records every match to a metric.
+1. Create an alarm if a change in the metric is detected.
+
 ### Create an AWS SNS
-Select ```Simple Notification Service``` and ```Create Topic```
+Go to ```Simple Notification Service``` -> ```Create Topic```
 
 1. Use ```Standard```
 1. Set the Name to ```GSRN-Heartbeat```
@@ -120,72 +124,47 @@ Create a subscription
 1. Under Endpoint enter the email address. I use ```root@thc.org```.
 1. Select ```Create Subscription``` at the bottom right.
 
-### AWS EventBridge (optional).
 
-This step is optional and only required to receive a notification if our Fargate Instance stops.
+### Notification if OK stops
 
-Select ```Amazon EventBridge``` and ```Create rule```.
+It is not directly possible to match a pattern in a log file and raise an alarm (e.g. send an email). Instead a pattern is matched and a metric is created. Then an alarm can be triggered when the metric changes.
 
-1. Set any name. I use ```GSRN-Hearbeat-Event```.
-1. Click ```Next```.
-
-Under Event pattern select ```Custom patterns (JSON editor)``` and enter
-```json
-{
-   "source":[
-      "aws.ecs"
-   ],
-   "detail-type":[
-      "ECS Task State Change"
-   ],
-   "detail":{
-      "lastStatus":[
-         "STOPPED"
-      ],
-      "stoppedReason":[
-         "Essential container in task exited"
-      ]
-   }
-}
-```
-
-Click ```Next```.
-
-1. Select ```SNS topic``` under Select a target.
-1. Select ```GSRN-Heartbeat```.
-1. Select ```Next``` and ```Next``` again.
-1. Select ```Create rule```.
-
-
-## Notification on FAILURE
-
-
-## Notification if OK stops
-
+The heartbeat docker instance creates a log entry with "OK_COUNT=" every 60 seconds (unless GSRN is failing). Create a metric entry every time this pattern is encountered (1 every 60 seconds).
+ 
 Go to ```Logs``` -> ```Log Group```
 
 1. Select the log group ```/ecs/GSRN-heartbeat```
 1. Click ```Action``` -> ```Create Metric Filter```
-1. Under Filter Pattern enter ```OK_COUNT=```
+1. Under Filter Pattern enter ```OK_COUNT=``` and click ```Next```.
+1. Under Filter Name write ```OK-COUNT-FILTER```
 
-## Notification if OK stops
+Under _Metric Details_ set
 
-The heartbeat docker instance submits 1 log entry every 60 seconds. Send a notification if this ever stops.
+1. Metric namespace to ```GSRN Heartbeat```
+1. Metric name to ```OK-COUNT```
+1. Metric value to ```1```
+1. Default value to ```0```
+1. Click on ```Next``` and then ```Create metric filter``` at the bottom right.
 
-Go to ```Cloudwatch``` -> ```All Alarms`` -> ```Create alarm```.
+Go to ```Alarm``` -> ```All Alarms``` -> ```Create alarm``` -> ```Select metric```
+1. Under Custom namespace click on ```GSRN Heartbeat```.
+1. Click on ```Metrics with no dimensions```.
+1. Select ```OK-COUNT```
+1. Click on ```Select metric``` at the bottom right.
+1. Under Conditions select ```Lower``` and under _than..._ write ```1```.
+1. Select ```Next``` at the bottom right.
+1. Under _Send a notification to..._ select ```GSRN-Heartbeat```1. 
+1. Click ```Next``` at the bottom right.
 
-1. Click on ```Select metric```.
-1. Click on ```Logs``` -> ```Log Group Metrics``` and select ```/ecs/GSRN-Heartbeat IncomingLogEvents```
-1. Click ```Select metric``` at the bottom right.
+Under _Add name and description_:
+1. Set _Alarm Name_ to ```FAILED GSRN HEARTBEAT```.
+1. Set _Alarm description_ to ```GSRN Server may be down. Check Cloudwatch log.```.
+1. Click ```Next``` at the bottom right and then ```Create alarm```.
 
-Leave everything as it is but under Conditions change Greate to ```Lower``` than ```1``` and click ```Next```.
-
-Under Send a notification to...select the SNS ```GSRN-Heartbeat``` and click ```Next```.
-
-Fill in the Alarm name (e.g. ```GSRN server failed```) and any description and click ```Next``` and ```Create alarm```.
 
 TODO:
-* How to allow task to have NAT access to Internet without assigning a public IP?
+* How to allow task to have NAT access to Internet without assigning a public IP and without creating my own NAT GW?
+* How to include the log entry that triggered the metrics alarm?
 
 Helpful links:
 * [https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html)
