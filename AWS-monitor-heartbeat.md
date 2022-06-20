@@ -171,6 +171,12 @@ Go to ```Cloudwatch``` -> ```All Alarms`` -> ```Create alarm```.
 1. Click on ```Logs``` -> ```Log Group Metrics``` and select ```/ecs/GSRN-Heartbeat IncomingLogEvents```
 1. Click ```Select metric``` at the bottom right.
 
+Leave everything as it is but under Conditions change Greate to ```Lower``` than ```1``` and click ```Next```.
+
+Under Send a notification to...select the SNS ```GSRN-Heartbeat``` and click ```Next```.
+
+Fill in the Alarm name (e.g. ```GSRN server failed```) and any description and click ```Next``` and ```Create alarm```.
+
 TODO:
 * How to allow task to have NAT access to Internet without assigning a public IP?
 
