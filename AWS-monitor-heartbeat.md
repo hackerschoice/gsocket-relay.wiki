@@ -10,6 +10,8 @@ The functional test ```heartbeat.sh``` is embedded within a docker image.
 * Use AWS Cloudewatch to send notification if GSRN goes bad
 
 
+We use AWS region *us-east-2*.
+
 ## Create an ECR policy
 
 Select ```IAM``` -> ```Policies```
@@ -67,10 +69,46 @@ aws ecr get-login-password --region us-east-2 | docker login --username AWS --pa
 
 and push ```gsrn_hb``` image
 ```
-docker push [fargate_user account number].dkr.ecr.us-east-1.amazonaws.com/heartbeat
+docker push [fargate_user account number].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
 ```
 
+## Create a Fargate Instance
 
+With your AWS user (not ```fargate_user```):
+
+1. Go to ```Elastic Container Service (ECS)```.
+1. Select ```Create Cluster``` and ```Networking only```.
+1. Name the cluster ```fargate-gsrn-heartbeat``` and leave the rest as is.
+
+### Create an ECS Task
+
+1. Select ```Create new Task Definition``` and ```Fargate```.
+1. Enter the name for task (```GSRN heartbeat```).
+1. Select ```0.5``` for Task Memory and ```0.25``` vCPU for Task CPU.
+
+Under Container definition select ```Add Container```.
+
+1. We use ```GSRN-Heartbeat``` as Container name.
+1. Enter the ARN of our image ```[fargate_user user id].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat```
+1. Select ```Linux``` for Operationg system family.
+1. Under Command enter ```gs1.thc.org gs2.thc.rog gs3.thc.org gs4.thc.org gs5.thc.org```.
+1. Select ```Add``` and then ```Create```.
+
+### Run the Task
+
+
+Select the ```GSRNHeartbeat:1``` task and under Action select ```Run Task```.
+
+1. Set Launch Type to ```FARGATE```
+1. Select any Cluster VPC and any Subnets.
+1. Select ```Run Task```
+
+TODO:
+* How to allow task to have NAT access to Internet without assigning a public IP?
+
+Helpful links:
+* [https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_cwet2.html](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_cwet2.html)
+* [https://towardsdatascience.com/deploying-a-docker-container-with-ecs-and-fargate-7b0cbc9cd608](https://towardsdatascience.com/deploying-a-docker-container-with-ecs-and-fargate-7b0cbc9cd608)
 
 
 
