@@ -9,7 +9,6 @@ The functional test ```heartbeat.sh``` is embedded within a docker image.
 * Use AWS EventBridge to send notification if container image goes bad
 * Use AWS Cloudewatch to send notification if GSRN goes bad
 
-
 We use AWS region *us-east-2*.
 
 ## Create an ECR policy
@@ -20,7 +19,7 @@ Select ```IAM``` -> ```Policies```
 1. Select ```All Elastic Container Registry actions (ecr:*)```
 1. Under ```Resources``` select ```Specific``` and ```Add ARN``` and for ```Repository name``` select ```Any```.
 1. Click ```Next: Tags``` and ```Next: Review```.
-1. Under ```Name``` specify ```ECR_FullAccess``` (or any other name you like).
+1. Under Name specify ```ECR_FullAccess``` (or any other name you like).
 1. Click ```Create policy```.
 
 ## Create an IAM User and assign policies
@@ -28,7 +27,7 @@ Select ```IAM``` -> ```Policies```
 Create a new user under ```IAM``` -> ```Users```
 
 1. Select ```Add users``` and name the new user ```fargate_user```.
-1. Select ```Programmatic access`` and ```AWS Management Console Access```.
+1. Select ```Programmatic access``` and ```AWS Management Console Access```.
 1. De-select ```User must create a new password at next sign-in```.
 1. Click ```Next: Permissions```.
 
@@ -45,13 +44,16 @@ Create the Docker image
 docker build -t gsrn_hb .
 ```
 
-Create an ECR registry
+### Create an ECR registry
 
-First login to the AWS console with the ```fargate_user``` credentials that we created earlier. Select ```Elastic Container Registry```.
+Select ```Elastic Container Registry```.
 
 1. Select ```Create repository``` and fill in the name of the repository as ```heartbeat``` and leave everything else default.
-1. Note down the ```URI``.
-1. On your computer TAG the docker image with the ```URI```.
+1. Note down the ```URI```.
+
+### Upload the docker image into the ECR registry
+
+TAG the docker image with the ```URI```.
 
 ```
 docker tag gsrn_hb [your URI here]
@@ -62,14 +64,14 @@ and log in to AWS using the credentials from ```fargate_user```:
 aws configure
 ```
 
-and log in to docker
+Retrieve a AWS login password and upload the docker image to the ECR Registry:
 ```
-aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin [fargate_user account number].dkr.ecr.us-east-2.amazonaws.com
+aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin [account ID].dkr.ecr.us-east-2.amazonaws.com
 ```
 
 and push ```gsrn_hb``` image
 ```
-docker push [fargate_user account number].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
+docker push [account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
 ```
 
 ## Create a Fargate Instance
@@ -102,6 +104,55 @@ Select the ```GSRNHeartbeat:1``` task and under Action select ```Run Task```.
 1. Set Launch Type to ```FARGATE```
 1. Select any Cluster VPC and any Subnets.
 1. Select ```Run Task```
+
+## Using AWS EventBridge and AWS SNS to notify us if the task stops
+
+### AWS SNS
+Select ```Simple Notification Service``` and ```Create Topic```
+
+1. Use ```Standard```
+1. Set the Name to ```GSRN-Heartbeat```
+1. Click ```Create topic``` at the bottom right.
+
+Create a subscription
+
+1. Set Protocol to ```Email```
+1. Under Endpoint enter the email address. I use ```root@thc.org```.
+1. Select ```Create Subscription``` at the bottom right.
+
+### AWS EventBridge
+Select ```Amazon EventBridge``` and ```Create rule```.
+
+1. Set any name. I use ```GSRN-Hearbeat-Event```.
+1. Click ```Next```.
+
+Under Event pattern select ```Custom patterns (JSON editor)``` and enter
+```
+{
+   "source":[
+      "aws.ecs"
+   ],
+   "detail-type":[
+      "ECS Task State Change"
+   ],
+   "detail":{
+      "lastStatus":[
+         "STOPPED"
+      ],
+      "stoppedReason":[
+         "Essential container in task exited"
+      ]
+   }
+}
+```
+
+Click ```Next```.
+
+1. Select ```SNS topic``` under Select a target.
+1. Select ```GSRN-Heartbeat```.
+1. Select ```Next``` and ```Next``` again.
+1. Select ```Create rule```.
+
 
 TODO:
 * How to allow task to have NAT access to Internet without assigning a public IP?
