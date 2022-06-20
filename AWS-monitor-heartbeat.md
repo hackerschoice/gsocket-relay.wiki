@@ -90,7 +90,7 @@ With your AWS user (not ```fargate_user```):
 Under Container definition select ```Add Container```.
 
 1. We use ```GSRN-Heartbeat``` as Container name.
-1. Enter the ARN of the docker image ```[fargate_user user id].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat```
+1. Enter the ARN of the docker image ```[account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat```
 1. Select ```Linux``` for Operationg system family.
 1. Under Command enter ```gs1.thc.org gs2.thc.rog gs3.thc.org gs4.thc.org gs5.thc.org```.
 1. Select ```Add``` and then ```Create```.
