@@ -160,6 +160,13 @@ Click ```Next```.
 ## Notification on FAILURE
 
 
+## Notification if OK stops
+
+Go to ```Logs``` -> ```Log Group```
+
+1. Select the log group ```/ecs/GSRN-heartbeat```
+1. Click ```Action``` -> ```Create Metric Filter```
+1. Under Filter Pattern enter ```OK_COUNT=```
 
 ## Notification if OK stops
 
