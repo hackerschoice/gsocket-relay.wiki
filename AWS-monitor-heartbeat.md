@@ -74,7 +74,7 @@ and push ```gsrn_hb``` image
 docker push [account ID].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat
 ```
 
-## Create a Fargate Instance
+## Create a Fargate Cluster
 
 With your AWS user (not ```fargate_user```):
 
@@ -91,7 +91,7 @@ With your AWS user (not ```fargate_user```):
 Under Container definition select ```Add Container```.
 
 1. We use ```GSRN-Heartbeat``` as Container name.
-1. Enter the ARN of our image ```[fargate_user user id].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat```
+1. Enter the ARN of the docker image ```[fargate_user user id].dkr.ecr.us-east-2.amazonaws.com/gsrn_heartbeat```
 1. Select ```Linux``` for Operationg system family.
 1. Under Command enter ```gs1.thc.org gs2.thc.rog gs3.thc.org gs4.thc.org gs5.thc.org```.
 1. Select ```Add``` and then ```Create```.
@@ -105,9 +105,9 @@ Select the ```GSRNHeartbeat:1``` task and under Action select ```Run Task```.
 1. Select any Cluster VPC and any Subnets.
 1. Select ```Run Task```
 
-## Using AWS EventBridge and AWS SNS to notify us if the task stops
+## Get Notifications
 
-### AWS SNS
+### Create an AWS SNS
 Select ```Simple Notification Service``` and ```Create Topic```
 
 1. Use ```Standard```
@@ -120,14 +120,17 @@ Create a subscription
 1. Under Endpoint enter the email address. I use ```root@thc.org```.
 1. Select ```Create Subscription``` at the bottom right.
 
-### AWS EventBridge
+### AWS EventBridge (optional).
+
+This step is optional and only required to receive a notification if our Fargate Instance stops.
+
 Select ```Amazon EventBridge``` and ```Create rule```.
 
 1. Set any name. I use ```GSRN-Hearbeat-Event```.
 1. Click ```Next```.
 
 Under Event pattern select ```Custom patterns (JSON editor)``` and enter
-```
+```json
 {
    "source":[
       "aws.ecs"
@@ -154,10 +157,19 @@ Click ```Next```.
 1. Select ```Create rule```.
 
 
+## Notification on FAILURE
+
+
+
+## Notification if OK stops
+
+
+
 TODO:
 * How to allow task to have NAT access to Internet without assigning a public IP?
 
 Helpful links:
+* [https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntax.html)
 * [https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_cwet2.html](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_cwet2.html)
 * [https://towardsdatascience.com/deploying-a-docker-container-with-ecs-and-fargate-7b0cbc9cd608](https://towardsdatascience.com/deploying-a-docker-container-with-ecs-and-fargate-7b0cbc9cd608)
 
