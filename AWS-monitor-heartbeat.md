@@ -152,6 +152,7 @@ Go to ```Alarm``` -> ```All Alarms``` -> ```Create alarm``` -> ```Select metric`
 1. Select ```OK-COUNT```
 1. Click on ```Select metric``` at the bottom right.
 1. Under Conditions select ```Lower``` and under _than..._ write ```1```.
+1. Under _Additional configuration_ -> _Missing data treatment_ select ```Treat missing data as bad (breaching threshold)```.
 1. Select ```Next``` at the bottom right.
 1. Under _Send a notification to..._ select ```GSRN-Heartbeat```1. 
 1. Click ```Next``` at the bottom right.
