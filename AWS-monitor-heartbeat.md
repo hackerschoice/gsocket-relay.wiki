@@ -32,7 +32,7 @@ Create a new user under ```IAM``` -> ```Users```
 
 ### Attach the policy
 
-1. Select ```Attach existing policies directly``` and select ```AmazonECS_FullAccess``` and ```AmazonEC2ContainerRegistryPowerUser```.ECR_FullAccess```.
+1. Select ```Attach existing policies directly``` and select ```AmazonECS_FullAccess``` and ```AmazonEC2ContainerRegistryPowerUser``` and ```ECR_FullAccess```.
 1. Click ```Next: Tags``` and then ```Next: Review``` and then ```Create user```.
 1. Note down the ```Account ID```, ```Access key ID```, ```Secret access key``` and ```Password```.
 
@@ -107,7 +107,7 @@ Select the ```GSRNHeartbeat:1``` task and under Action select ```Run Task```.
 ## Get Notifications
 
 The steps are:
-1. Create a _Topic_ under _AWS Simple Notification Service (SNS) and add an email address to it.
+1. Create a _Topic_ under _AWS Simple Notification Service (SNS)_ and add an email address to it.
 1. Create a filter that matches a string from the log file and records every match to a metric.
 1. Create an alarm if a change in the metric is detected.
 
